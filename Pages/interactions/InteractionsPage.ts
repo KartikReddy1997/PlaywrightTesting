@@ -8,6 +8,14 @@ export type InteractionRoute =
   | 'droppable'
   | 'dragabble';
 
+const readinessSelectors: Record<InteractionRoute, string> = {
+  sortable: '#demo-tabpane-list .list-group-item[draggable="true"]',
+  selectable: '#verticalListContainer .list-group-item',
+  resizable: '#resizableBoxWithRestriction',
+  droppable: '#draggable',
+  dragabble: '#dragBox',
+};
+
 export class InteractionsPage extends BasePage {
   readonly locator: (selector: string) => Locator;
 
@@ -19,5 +27,8 @@ export class InteractionsPage extends BasePage {
   async navigate(route: InteractionRoute): Promise<void> {
     await this.navigateTo(`/${route}`);
     await this.page.waitForLoadState('networkidle');
+    await this.page.locator(readinessSelectors[route]).first().waitFor({
+      state: 'visible',
+    });
   }
 }

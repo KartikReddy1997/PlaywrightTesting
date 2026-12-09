@@ -62,4 +62,26 @@ export const test = base.extend<TestFixtures>({
   bookStorePage: async ({ page }, use) => use(new BookStorePage(page)),
 });
 
+const nonEssentialDomains = new Set([
+  'googletagmanager.com',
+  'googletagservices.com',
+  'doubleclick.net',
+  'google-analytics.com',
+  'criteo.net',
+  'openxcdn.net',
+  'delivrfy.cloud',
+  'crwdcntrl.net',
+  'creativecdn.com',
+]);
+
+test.beforeEach(async ({ context }) => {
+  await context.route('**/*', (route) => {
+    const hostname = new URL(route.request().url()).hostname;
+    const isNonEssential = [...nonEssentialDomains].some(
+      (domain) => hostname === domain || hostname.endsWith(`.${domain}`),
+    );
+    return isNonEssential ? route.abort() : route.continue();
+  });
+});
+
 export { expect } from '@playwright/test';

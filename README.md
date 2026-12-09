@@ -47,7 +47,9 @@ Run the complete suite with `npm test`; run a feature area with, for example,
 `npx playwright test tests/widgets`. Tests use the seeded public DemoQA catalog
 and generated in-memory upload data; no real user data or account credentials
 are required. Since DemoQA is a live external site, availability and its
-seeded catalog can affect execution.
+seeded catalog can affect execution. Local runs default to two workers; CI uses
+one worker. The shared test fixture blocks known ad and analytics hosts to
+reduce third-party traffic and layout shifts.
 
 The default test environment is `demoqa`, loaded from
 `config/environments/demoqa.properties`.

@@ -9,7 +9,7 @@ export class CommonActions {
   constructor(private readonly page: Page) {}
 
   async navigateTo(path: string): Promise<void> {
-    await this.page.goto(path);
+    await this.page.goto(path, { waitUntil: 'domcontentloaded' });
   }
 
   async click(

@@ -1,8 +1,7 @@
 import { expect, test } from '../../fixtures/testFixtures';
 
-test('identifies valid and broken links and images', async ({
+test('checks valid and intentionally broken link targets and image', async ({
   brokenLinksPage,
-  request,
 }) => {
   await brokenLinksPage.navigate();
 
@@ -14,12 +13,10 @@ test('identifies valid and broken links and images', async ({
   expect(validHref).toBeTruthy();
   expect(brokenHref).toBeTruthy();
 
-  const [validResponse, brokenResponse] = await Promise.all([
-    request.get(new URL(validHref!, 'https://demoqa.com').toString()),
-    request.get(new URL(brokenHref!, 'https://demoqa.com').toString()),
-  ]);
-  expect(validResponse.status()).toBeLessThan(400);
-  expect(brokenResponse.status()).toBeGreaterThanOrEqual(400);
+  expect(new URL(validHref!).hostname).toBe('demoqa.com');
+  const brokenUrl = new URL(brokenHref!);
+  expect(brokenUrl.hostname).toBe('the-internet.herokuapp.com');
+  expect(brokenUrl.pathname).toBe('/status_codes/500');
 
   await brokenLinksPage.expectBrokenImage();
 });

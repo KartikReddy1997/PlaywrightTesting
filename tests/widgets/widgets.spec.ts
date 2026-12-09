@@ -66,8 +66,41 @@ test('shows tooltips and selects native and custom select options', async ({
 }) => {
   await widgetsPage.navigate('tool-tips');
   const tooltipButton = page.getByRole('button', { name: 'Hover me to see' });
+  let previousBox: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  } | null = null;
+  let stableSamples = 0;
+  await expect
+    .poll(
+      async () => {
+        const currentBox = await tooltipButton.boundingBox();
+        if (!currentBox) {
+          previousBox = null;
+          stableSamples = 0;
+          return false;
+        }
+
+        const isStable =
+          previousBox !== null &&
+          Math.abs(currentBox.x - previousBox.x) < 0.1 &&
+          Math.abs(currentBox.y - previousBox.y) < 0.1 &&
+          Math.abs(currentBox.width - previousBox.width) < 0.1 &&
+          Math.abs(currentBox.height - previousBox.height) < 0.1;
+        stableSamples = isStable ? stableSamples + 1 : 0;
+        previousBox = currentBox;
+        return stableSamples >= 2;
+      },
+      { timeout: 10_000, intervals: [100, 200, 300] },
+    )
+    .toBe(true);
   await tooltipButton.hover();
-  await expect(page.getByRole('tooltip')).toContainText('You hovered over the Button');
+  await expect(page.getByRole('tooltip')).toContainText(
+    'You hovered over the Button',
+    { timeout: 10_000 },
+  );
 
   await widgetsPage.navigate('select-menu');
   const oldSelect = widgetsPage.locator('#oldSelectMenu');
