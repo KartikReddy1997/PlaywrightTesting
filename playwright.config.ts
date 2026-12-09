@@ -1,79 +1,133 @@
 import { defineConfig, devices } from '@playwright/test';
+import {
+  getBooleanProperty,
+  getNumberProperty,
+  getRequiredProperty,
+  readProperties,
+} from './Utils/propertiesReader';
 
-/**
- * Read environment variables from file.
- * https://github.com/motdotla/dotenv
- */
-// import dotenv from 'dotenv';
-// import path from 'path';
-// dotenv.config({ path: path.resolve(__dirname, '.env') });
+const environment = process.env.TEST_ENV ?? 'demoqa';
+if (!/^[a-zA-Z0-9_-]+$/.test(environment)) {
+  throw new Error('TEST_ENV may contain only letters, numbers, "_" and "-".');
+}
 
-/**
- * See https://playwright.dev/docs/test-configuration.
- */
+const properties = readProperties(`config/environments/${environment}.properties`);
+const browserDevices = {
+  chromium: 'Desktop Chrome',
+  firefox: 'Desktop Firefox',
+  webkit: 'Desktop Safari',
+} as const;
+type BrowserName = keyof typeof browserDevices;
+
+function getChoice<T extends string>(
+  key: string,
+  defaultValue: T,
+  choices: readonly T[],
+): T {
+  const value = properties.get(key) ?? defaultValue;
+  if (!choices.includes(value as T)) {
+    throw new Error(
+      `Invalid property "${key}": "${value}". Allowed values: ${choices.join(', ')}.`,
+    );
+  }
+  return value as T;
+}
+
+const browserNames = (
+  process.env.BROWSERS ??
+  properties.get('browsers') ??
+  'chromium'
+)
+  .split(',')
+  .map((browser) => browser.trim())
+  .filter(Boolean);
+
+if (browserNames.length === 0) {
+  throw new Error('Configure at least one browser in the properties file.');
+}
+
+function parseBrowserName(browser: string): BrowserName {
+  if (!Object.hasOwn(browserDevices, browser)) {
+    throw new Error(
+      `Unsupported browser "${browser}". Supported browsers: ${Object.keys(browserDevices).join(', ')}.`,
+    );
+  }
+  return browser as BrowserName;
+}
+
+const selectedBrowsers = browserNames.map(parseBrowserName);
+if (new Set(selectedBrowsers).size !== selectedBrowsers.length) {
+  throw new Error('Browser project names must be unique.');
+}
+
+const browserProjects = selectedBrowsers.map((name) => ({
+  name,
+  use: { ...devices[browserDevices[name]] },
+}));
+
+const reporter = getChoice('reporter', 'html', [
+  'html',
+  'list',
+  'dot',
+  'line',
+] as const);
+const screenshot = getChoice('screenshot', 'only-on-failure', [
+  'off',
+  'on',
+  'only-on-failure',
+] as const);
+const video = getChoice('video', 'retain-on-failure', [
+  'off',
+  'on',
+  'retain-on-failure',
+  'on-first-retry',
+] as const);
+const trace = getChoice('trace', 'on-first-retry', [
+  'off',
+  'on',
+  'retain-on-failure',
+  'on-first-retry',
+] as const);
+
 export default defineConfig({
   testDir: './tests',
-  /* Run tests in files in parallel */
   fullyParallel: true,
-  /* Fail the build on CI if you accidentally left test.only in the source code. */
-  forbidOnly: !!process.env.CI,
-  /* Retry on CI only */
-  retries: process.env.CI ? 2 : 0,
-  /* Opt out of parallel tests on CI. */
-  workers: process.env.CI ? 1 : undefined,
-  /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: [['html', { open: 'never' }]],
-  /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
-  use: {
-    /* Base URL to use in actions like `await page.goto('')`. */
-     baseURL: 'https://demoqa.com',
-
-    /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
-    trace: 'on-first-retry',
+  forbidOnly: Boolean(process.env.CI),
+  retries: process.env.CI
+    ? Math.max(2, getNumberProperty(properties, 'retries', 0))
+    : getNumberProperty(properties, 'retries', 0),
+  workers: process.env.CI
+    ? 1
+    : getNumberProperty(properties, 'workers', 4, 1),
+  timeout: getNumberProperty(properties, 'testTimeout', 30_000, 1),
+  expect: {
+    timeout: getNumberProperty(properties, 'expectTimeout', 5_000, 1),
   },
-
-  /* Configure projects for major browsers */
-  projects: [
-    {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
-    },
-
-    {
-      name: 'firefox',
-      use: { ...devices['Desktop Firefox'] },
-    },
-
-    {
-      name: 'webkit',
-      use: { ...devices['Desktop Safari'] },
-    },
-
-    /* Test against mobile viewports. */
-    // {
-    //   name: 'Mobile Chrome',
-    //   use: { ...devices['Pixel 5'] },
-    // },
-    // {
-    //   name: 'Mobile Safari',
-    //   use: { ...devices['iPhone 12'] },
-    // },
-
-    /* Test against branded browsers. */
-    // {
-    //   name: 'Microsoft Edge',
-    //   use: { ...devices['Desktop Edge'], channel: 'msedge' },
-    // },
-    // {
-    //   name: 'Google Chrome',
-    //   use: { ...devices['Desktop Chrome'], channel: 'chrome' },
-    // },
+  reporter: [
+    [reporter, { open: 'never' }],
+    [
+      './Utils/dashboardReporter.ts',
+      { outputFile: 'playwright-report/dashboard.html' },
+    ],
   ],
-
-  /* Run your local dev server before starting the tests */
-  // webServer: {
-  //   command: 'npm run start',
-  //   url: 'http://localhost:3000',
-  //   reuseExistingServer: !process.env.CI,
-  // },
+  outputDir: 'test-results',
+  use: {
+    baseURL: getRequiredProperty(
+      properties,
+      'baseURL',
+      process.env.BASE_URL,
+    ),
+    headless: getBooleanProperty(properties, 'headless', true),
+    actionTimeout: getNumberProperty(properties, 'actionTimeout', 10_000, 1),
+    navigationTimeout: getNumberProperty(
+      properties,
+      'navigationTimeout',
+      30_000,
+      1,
+    ),
+    screenshot,
+    video,
+    trace,
+  },
+  projects: browserProjects,
 });

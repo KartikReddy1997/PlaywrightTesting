@@ -6,16 +6,20 @@
     "test": "playwright test",
     "test:headed": "playwright test --headed",
     "test:chromium": "playwright test --project=chromium",
+    "test:elements": "playwright test tests/elements",
+    "test:ui": "playwright test --ui",
+    "test:debug": "playwright test --debug",
+    "typecheck": "tsc --noEmit",
     "test:report": "playwright show-report",
-    "testcase" : "playwright test --project chromium --headed --grep=\"has title\""
+    "testcase": "playwright test --project chromium --headed --grep=\"has title\""
   },
-
   "keywords": [],
   "author": "",
   "license": "ISC",
   "description": "",
   "devDependencies": {
     "@playwright/test": "^1.64.0",
-    "@types/node": "^26.6.4"
+    "@types/node": "^26.6.4",
+    "typescript": "^7.0.2"
   }
 }

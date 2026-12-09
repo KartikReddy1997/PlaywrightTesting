@@ -1,54 +1,44 @@
 import { test, expect } from '@playwright/test';
+import { CheckBoxPage } from '../Pages/elements/CheckBoxPage';
+import { ElementsPage } from '../Pages/elements/ElementsPage';
+import { RadioButtonPage } from '../Pages/elements/RadioButtonPage';
+import { TextBoxPage } from '../Pages/elements/TextBoxPage';
 import { captureScreenshot } from '../Utils/screenShotHealper';
-import { elementsPage } from '../Pages/elementsPage'
 
 test('navigate to DemoQA website', async ({ page }) => {
-await page.goto('https://demoqa.com/');
-expect(page.url()).toBe('https://demoqa.com/');
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test('validate Elements link', async ({ page }, testInfo) => {
-  const elements = new elementsPage(page);
+  const elements = new ElementsPage(page);
   await page.goto('/');
-  await expect(page).toHaveURL('https://demoqa.com/');
+  await expect(page.getByRole('link', { name: 'Elements' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Elements' }).click();
-  await expect(page).toHaveURL('https://demoqa.com/elements');
+  await expect(page).toHaveURL(/\/elements$/);
 
-  await elements.textBox.click();
-  await expect(elements.textBox).toBeVisible();
+  await elements.openTextBox();
+  const textBox = new TextBoxPage(page);
+  const formData = {
+    fullName: 'Full name',
+    email: 'mail@gmai.com',
+    currentAddress: 'Street number,locality,city',
+    permanentAddress: 'ahosfhawy',
+  };
+  await textBox.fillForm(formData);
+  await textBox.submit();
+  await textBox.expectSubmittedData(formData);
 
-  await elements.fullNameTextBox.fill('Full name');
-  await elements.emailTextBox.fill('mail@gmai.com');
-  await elements.addressTextBox.fill('Street number,locality,city');
-  await elements.permAddressTextBox.fill('ahosfhawy');
-  await elements.submitBtn.click();
+  await elements.openCheckBox();
+  const checkBox = new CheckBoxPage(page);
+  await checkBox.selectHome();
+  await checkBox.expectHomeSelected();
+  await captureScreenshot(page, testInfo, 'checkBox selected');
 
-  await expect(elements.resultName).toContainText('Name:Full name');
-  await expect(elements.resultEmail).toContainText('Email:mail@gmai.com');
-  await expect(elements.resultAddress).toContainText('Current Address :Street number,locality,city');
-  await expect(elements.resultPermAddress).toContainText('Permananet Address :ahosfhawy');
-
- 
-  await elements.chechBox.click();
-  if(!await elements.homeCheckbox.isChecked())
-  {
-    await elements.homeCheckbox.click();
-    await captureScreenshot(page,testInfo,'checkBox selected');
-    }
-  await expect(page.locator('#result')).toBeVisible();
-
-  await elements.radioButton.click();
-  const radioButton = elements.yesRadioButton;
-  
-    
-
-  if(!await radioButton.isChecked()){
-    await radioButton.check();
-    await captureScreenshot(page,testInfo,'radio button selected');
-  }
-
-
-
-
+  await elements.openRadioButton();
+  const radioButton = new RadioButtonPage(page);
+  await radioButton.selectYes();
+  await radioButton.expectYesSelected();
+  await captureScreenshot(page, testInfo, 'radio button selected');
 });
