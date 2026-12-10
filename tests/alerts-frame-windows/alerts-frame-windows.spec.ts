@@ -6,12 +6,12 @@ test('opens a new browser tab and reads its content', async ({
   context,
 }) => {
   await browserWindowsPage.navigate();
-  const popupPromise = context.waitForEvent('page');
+  const newTabPromise = context.waitForEvent('page');
   await browserWindowsPage.newTabButton.click();
-  const popup = await popupPromise;
-  await expect(popup).toHaveURL(/sample$/);
-  await expect(popup.locator('#sampleHeading')).toHaveText('This is a sample page');
-  await popup.close();
+  const newTab = await newTabPromise;
+  await expect(newTab).toHaveURL(/sample$/);
+  await expect(newTab.locator('#sampleHeading')).toHaveText('This is a sample page');
+  await newTab.close();
 });
 
 test('handles standard, delayed, confirmation, and prompt dialogs', async ({
