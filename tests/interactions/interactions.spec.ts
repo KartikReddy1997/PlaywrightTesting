@@ -4,7 +4,7 @@ test('reorders sortable items by drag and drop', async ({ interactionsPage }) =>
   await interactionsPage.navigate('sortable');
   const items = interactionsPage.locator('#demo-tabpane-list .list-group-item');
   const originalFirst = await items.first().innerText();
-  await items.first().dragTo(items.nth(4), { steps: 10 });
+  await items.first().dragTo(items.nth(5), { steps: 10 });
   await expect(items.first()).not.toHaveText(originalFirst);
   await expect(items).toHaveCount(6);
 });
@@ -41,8 +41,9 @@ test('resizes a bounded box', async ({ interactionsPage, page }) => {
 test('drops an item and verifies the target update', async ({ interactionsPage, page }) => {
   await interactionsPage.navigate('droppable');
   const simpleTab = page.getByRole('tabpanel', { name: 'Simple' });
+  const source = interactionsPage.locator('#draggable');
   const target = simpleTab.locator('#droppable');
-  await interactionsPage.locator('#draggable').dragTo(target, { steps: 10 });
+  await source.dragTo(target, { steps: 10 });  
   await expect(target).toContainText('Dropped!');
 });
 

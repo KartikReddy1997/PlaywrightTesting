@@ -104,6 +104,7 @@ export default defineConfig({
     timeout: getNumberProperty(properties, 'expectTimeout', 5_000, 1),
   },
   reporter: [
+    ...(process.env.CI ? [['github'] as const] : []),
     [reporter, { open: 'never' }],
     [
       './Utils/dashboardReporter.ts',

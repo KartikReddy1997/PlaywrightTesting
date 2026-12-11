@@ -14,6 +14,7 @@ export class RadioButtonPage extends BasePage {
   }
 
   async selectYes(): Promise<void> {
+    await this.yesRadio.scrollIntoViewIfNeeded();
     await this.actions.click(this.page.locator('label[for="yesRadio"]'));
   }
 
